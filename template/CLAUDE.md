@@ -35,7 +35,7 @@ A deploy from a branch is silently undone by the next deploy from the default br
 site's contact form dead for five days. `--allow-unmerged "<reason>"` is the emergency escape and
 writes itself into `BUILD-STATE.md`.
 
-Node **22.12+**. `.node-version` pins the version this was built against.
+Node **22.19+**. `.node-version` pins the version this was built against.
 
 The default is static Astro + Cloudflare Worker assets. Use `wrangler dev --config
 .aw/wrangler-staging.jsonc` only after a site explicitly enables a server module; static deploys

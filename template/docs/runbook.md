@@ -4,7 +4,7 @@ This runbook is for the static-first AW WordPress path. `aw-migration.json` is t
 
 ## 1. Intake and source capture
 
-Use Node 22.12+ and install from the committed lockfile. Before building routes, fill `aw-migration.json` with the source URL; separate staging/production hosts; repository and per-environment Cloudflare account/zone/Worker targets; route/media inventories; redirect exceptions; forms choice; acceptance; rollback snapshot; WordPress origin and restore steps.
+Use Node 22.19+ and install from the committed lockfile. Before building routes, fill `aw-migration.json` with the source URL; separate staging/production hosts; repository and per-environment Cloudflare account/zone/Worker targets; route/media inventories; redirect exceptions; forms choice; acceptance; rollback snapshot; WordPress origin and restore steps.
 
 ```bash
 npm ci
