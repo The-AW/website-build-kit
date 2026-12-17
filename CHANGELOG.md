@@ -27,6 +27,7 @@ code; safety comes from the system. The production lock (`deploy:production` ref
 * **`check:drift` D11** reports a site without the three commands or whose deploy does not smoke.
 * Tests: `npm run test:ship` (the lock against real git repositories, alias and noindex rules, smoke on both
   directions and end to end against a local server); `test:gates` covers the refusals.
+* **Machine build lock (D141)** is not taken by these commands: wrap them in seo-sops `tools/build_lock/lock.py run ... -- <command>` (documented in the runbook). Nothing here conflicts with it: the lock tool only watches `astro build` and `wrangler deploy` processes, and `preview:share` uploads with `wrangler versions upload`.
 * **Existing sites keep their copy** until they adopt it (`scripts/smoke.mjs`, `preview-share.mjs`, `check-all.mjs`,
   `lib/ship.mjs`, `deploy-aw.mjs`, the package.json scripts, the PR template).
 
