@@ -11,14 +11,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { describeGate, releaseGate } from './lib/release-gate.mjs';
-import { headersSendNoindex, judgePage, judgeRun, parsePage, previewAlias, previewUrlFrom, withNoindexHeader } from './lib/ship.mjs';
+import { describeGate, recordSmokeSkipped, releaseGate } from './lib/release-gate.mjs';
+import { headersSendNoindex, judgePage, judgeRun, parsePage, previewAlias, previewUrlFrom, untaggedAmazonSite, withNoindexHeader } from './lib/ship.mjs';
 
 const SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'kit-ship-'));
@@ -165,6 +165,26 @@ describe('smoke: one page', () => {
   });
 });
 
+describe('smoke: Amazon links with no tag configured', () => {
+  it('is detected, and is not when a tag is configured or no Amazon link exists', () => {
+    const withLink = [parsePage(page())];
+    assert.equal(untaggedAmazonSite(withLink, {}), true);
+    assert.equal(untaggedAmazonSite(withLink, { affiliateTag: TAG }), false);
+    assert.equal(untaggedAmazonSite([parsePage(page({ body: '<p>x</p>' }))], {}), false);
+  });
+});
+
+describe('--skip-smoke record', () => {
+  it('appends the reason, commit and date to BUILD-STATE.md', () => {
+    const dir = mkdtempSync(join(scratch, 'skip-'));
+    const file = join(dir, 'BUILD-STATE.md');
+    writeFileSync(file, '# Build state');
+    recordSmokeSkipped({ reason: 'edge  down\nretry later', worker: 'w', siteUrl: 'https://x.example', commit: { sha: 'abc123' }, file, now: new Date('2026-12-17T00:00:00Z') });
+    const text = readFileSync(file, 'utf8');
+    for (const part of ['# Build state\n', 'without the live smoke check · 2026-12-17T00:00:00.000Z', 'abc123', 'edge down retry later', 'npm run smoke -- https://x.example']) assert.ok(text.includes(part), part);
+  });
+});
+
 describe('smoke: the whole run', () => {
   it('fails an empty URL list and a site where no page carries the tag', () => {
     assert.match(judgeRun([], opts)[0], /empty/);
@@ -206,6 +226,18 @@ describe('smoke.mjs against a server', () => {
     const missing = await run('smoke.mjs', [base, '--paths', '/,/nope/'], cwd);
     assert.equal(missing.code, 1);
     assert.match(missing.out, /\/nope\/\s+HTTP 404/);
+  });
+
+  it('warns when the sitemap is missing and when Amazon links have no tag; --require-tag makes the second fail', async () => {
+    await ready;
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const warned = await run('smoke.mjs', [base], cwd);
+    assert.equal(warned.code, 0, warned.out);
+    assert.match(warned.out, /no sitemap answered/);
+    assert.match(warned.out, /no affiliate tag is configured/);
+    const strict = await run('smoke.mjs', [base, '--paths', '/', '--require-tag'], cwd);
+    assert.equal(strict.code, 1);
+    assert.match(strict.out, /tag check did NOT run/);
   });
 
   it('exits 1 on a usage error and when the host cannot be reached', async () => {

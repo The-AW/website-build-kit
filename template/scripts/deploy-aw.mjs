@@ -8,7 +8,7 @@ import {
   validateMigrationManifest,
   validateWranglerDeployConfig,
 } from './lib/aw-migration.mjs';
-import { describeGate, readCommit, recordUnmerged, releaseGate, stampArgs } from './lib/release-gate.mjs';
+import { describeGate, readCommit, recordSmokeSkipped, recordUnmerged, releaseGate, stampArgs } from './lib/release-gate.mjs';
 
 const env = process.argv[2];
 const flags = new Set();
@@ -182,6 +182,7 @@ if (unmergedDeploy) {
    here (that is a decision), but the exit is 1 and the rollback command is printed. */
 if (env === 'production' && !dryRun && skipSmoke !== null) {
   console.error(`${yellow}! smoke check SKIPPED (--skip-smoke): ${skipSmoke}. Run \`npm run smoke -- ${target.siteUrl}\` yourself.${reset}`);
+  recordSmokeSkipped({ reason: skipSmoke, worker: target.worker, siteUrl: target.siteUrl, commit });
 } else if (env === 'production' && !dryRun) {
   console.log(`${dim}smoke ${target.siteUrl} ...${reset}`);
   const smoke = spawnSync(process.execPath, [fileURLToPath(new URL('./smoke.mjs', import.meta.url)), target.siteUrl], { stdio: 'inherit' });
@@ -193,6 +194,9 @@ if (env === 'production' && !dryRun && skipSmoke !== null) {
   }
 }
 
+const closing = env !== 'production'
+  ? `; run \`npm run verify -- ${target.siteUrl}\` for the deployed host`
+  : skipSmoke === null ? '; the live smoke check passed' : '; the live smoke check was SKIPPED and recorded in BUILD-STATE.md';
 console.log(dryRun
   ? `${dim}✓ no live Worker was changed; production requires --confirm-production for a real deploy${reset}`
-  : `${dim}✓ deploy command completed for ${target.worker}${commit.sha ? ` at ${commit.short}${commit.branch ? ` (${commit.branch})` : ''}` : ''}; run the site-specific live smoke checks${reset}`);
+  : `${dim}✓ deploy command completed for ${target.worker}${commit.sha ? ` at ${commit.short}${commit.branch ? ` (${commit.branch})` : ''}` : ''}${closing}${reset}`);

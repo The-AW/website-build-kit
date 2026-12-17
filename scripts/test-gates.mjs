@@ -801,8 +801,12 @@ if (process.platform === 'win32') {
     files: releaseFiles,
     setup: releaseRepo(),
     expect: 0,
-    contains: 'deploy command completed for client-production',
-    then: (dir) => stampedWith(dir, DEFAULT_BRANCH),
+    contains: 'the live smoke check was SKIPPED and recorded in BUILD-STATE.md',
+    then: (dir) => {
+      const record = readFileSync(join(dir, 'BUILD-STATE.md'), 'utf8');
+      if (!record.includes('fixture host does not exist') || !record.includes('--skip-smoke')) return 'BUILD-STATE.md has no record of the skipped smoke check';
+      return stampedWith(dir, DEFAULT_BRANCH);
+    },
   });
 
   gate('production deploy whose live site fails the smoke check — exits 1 and prints the rollback', {

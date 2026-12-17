@@ -9,6 +9,7 @@
  *
  * URL list: `--paths a,b`, else the live sitemap, else the pages in dist/. Optional `smoke.json` at the
  * site root: { "affiliateTag": "exemplo-20", "paths": ["/", "/melhor-x/"] }; a flag wins over the file.
+ * `--require-tag` fails (instead of warning) when Amazon links exist and no tag is configured.
  * Exits 1 on any failure and prints each, by URL.
  *
  * ── WHY THIS IS NOT `verify` ───────────────────────────────────────────────
@@ -23,10 +24,11 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { discoverRoutes } from './lib/routes.mjs';
-import { judgePage, judgeRun, parsePage } from './lib/ship.mjs';
+import { judgePage, judgeRun, parsePage, untaggedAmazonSite } from './lib/ship.mjs';
 
 const RESET = '\x1b[0m';
 const RED = '\x1b[31m';
+const YELLOW = '\x1b[33m';
 const GREEN = '\x1b[32m';
 const DIM = '\x1b[2m';
 
@@ -34,7 +36,7 @@ const argv = process.argv.slice(2);
 const flag = (name) => (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : undefined);
 const origin = argv.find((a) => /^https?:\/\//.test(a))?.replace(/\/$/, '');
 if (!origin) {
-  console.error('usage: npm run smoke -- <https://live-host> [--paths /a/,/b/] [--affiliate-tag <tag>] [--expect-noindex] [--limit N]');
+  console.error('usage: npm run smoke -- <https://live-host> [--paths /a/,/b/] [--affiliate-tag <tag>] [--expect-noindex] [--require-tag] [--limit N]');
   process.exit(1);
 }
 
@@ -49,7 +51,10 @@ const explicit = (flag('paths')?.split(',').map((p) => p.trim()).filter(Boolean)
 
 let paths = explicit;
 if (!paths?.length) {
-  const { routes } = await discoverRoutes(origin);
+  const { routes, source } = await discoverRoutes(origin);
+  if (!source.startsWith('the deployed sitemap')) {
+    console.warn(`${YELLOW}! no sitemap answered at ${origin}: checking ${routes.length ? `${routes.length} page(s) from ${source}` : 'only / (nothing else to list)'}. Pass --paths to check more.${RESET}`);
+  }
   paths = routes.map((r) => (r.startsWith('http') ? new URL(r).pathname : r));
 }
 paths = [...new Set(['/', ...paths])].slice(0, limit);
@@ -81,6 +86,12 @@ await Promise.all(Array.from({ length: 6 }, async () => {
   }
 }));
 for (const f of judgeRun(parsed, { affiliateTag })) failures.push({ path: '(whole run)', f });
+
+if (untaggedAmazonSite(parsed, { affiliateTag })) {
+  const msg = 'Amazon links were found but no affiliate tag is configured (no smoke.json "affiliateTag" and no --affiliate-tag): the tag check did NOT run.';
+  if (argv.includes('--require-tag')) failures.push({ path: '(whole run)', f: msg });
+  else console.warn(`${YELLOW}! ${msg}${RESET}`);
+}
 
 if (failures.length) {
   console.error(`\n${RED}✗ smoke failed: ${failures.length} problem(s) on ${new Set(failures.map((x) => x.path)).size} page(s)${RESET}`);

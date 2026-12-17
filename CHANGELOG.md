@@ -21,7 +21,8 @@ code; safety comes from the system. The production lock (`deploy:production` ref
   `affiliateTag` (flag or `smoke.json`) the tag on every Amazon link and on the site at all. A live page that is
   noindex fails; a preview that is not fails.
 * **`deploy:production` ends with `smoke` on the live host.** A failure exits 1, prints `wrangler rollback`, and does not
-  roll back by itself. `--skip-smoke "<reason>"` is the one exception and is printed as a warning.
+  roll back by itself. `--skip-smoke "<reason>"` is the one exception: a warning, and a record (reason, commit, date) appended to `BUILD-STATE.md` like `--allow-unmerged`.
+  `smoke` warns when no sitemap answered (and says what it checks instead), and when Amazon links exist with no tag configured (`--require-tag` fails instead).
 * **`template/.github/pull_request_template.md`**: task code, preview URL, checks, pages by URL path, conversions,
   shipping and rollback.
 * **`check:drift` D11** reports a site without the three commands or whose deploy does not smoke.

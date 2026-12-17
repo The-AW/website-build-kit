@@ -210,3 +210,19 @@ export function recordUnmerged({ gate, reason, worker, file = 'BUILD-STATE.md', 
   ].join('\n'));
   return file;
 }
+
+/** Append the record of a skipped live smoke check (`--skip-smoke "<reason>"`). Returns the file written. */
+export function recordSmokeSkipped({ reason, worker, siteUrl, commit, file = 'BUILD-STATE.md', now = new Date() }) {
+  const header = existsSync(file) && !readFileSync(file, 'utf8').endsWith('\n') ? '\n' : '';
+  appendFileSync(file, [
+    header,
+    `## ⚠ Production deploy without the live smoke check · ${now.toISOString()}`,
+    '',
+    `- Commit: \`${commit?.sha ?? 'none (not a git repository)'}\``,
+    `- Worker: ${worker} (${siteUrl})`,
+    `- Reason (--skip-smoke): ${String(reason).replace(/\s+/g, ' ').trim()}`,
+    `- Open until \`npm run smoke -- ${siteUrl}\` has passed on the live site.`,
+    '',
+  ].join('\n'));
+  return file;
+}

@@ -132,3 +132,8 @@ export function judgeRun(pages, opts = {}) {
   }
   return fails;
 }
+
+/** Pages with Amazon links on a run that has no affiliate tag configured: the tag check did not run, which must be said. */
+export function untaggedAmazonSite(pages, opts = {}) {
+  return !opts.affiliateTag && pages.some((p) => p.amazon?.length > 0);
+}
