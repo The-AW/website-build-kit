@@ -4196,6 +4196,22 @@ gate('a deploy script with no git gate reads as drift', {
 gate('a deploy script carrying the git gate is not reported', {
   script: 'check-drift.mjs',
   files: {
+    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.27' }, scripts: { 'check:all': 'x', 'preview:share': 'x', smoke: 'x' } }),
+    'scripts/optimize-media.mjs': CURRENT_PIPELINE,
+    'scripts/check-contrast.mjs': KIT_CONTRAST,
+    'scripts/smoke.mjs': '// smoke\n',
+    'scripts/deploy-aw.mjs': "import { releaseGate } from './lib/release-gate.mjs';\n// runs smoke.mjs after the deploy\n",
+    'scripts/lib/release-gate.mjs': 'const headline = `production deploys only from ${target}`;\n',
+    'src/pages/index.astro': '<p>x</p>\n',
+  },
+  setup: initRepo,
+  expect: 0,
+  contains: 'nothing behind',
+});
+
+gate('a deploy with the git gate but no smoke step reads as D11 drift', {
+  script: 'check-drift.mjs',
+  files: {
     'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.27' } }),
     'scripts/optimize-media.mjs': CURRENT_PIPELINE,
     'scripts/check-contrast.mjs': KIT_CONTRAST,
@@ -4205,7 +4221,7 @@ gate('a deploy script carrying the git gate is not reported', {
   },
   setup: initRepo,
   expect: 0,
-  contains: 'nothing behind',
+  contains: 'not checked on the live site',
 });
 
 gate('an unstamped site is named as such', {
