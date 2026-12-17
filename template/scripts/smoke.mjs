@@ -97,6 +97,8 @@ if (failures.length) {
   console.error(`\n${RED}✗ smoke failed: ${failures.length} problem(s) on ${new Set(failures.map((x) => x.path)).size} page(s)${RESET}`);
   for (const { path, f } of failures.sort((a, b) => a.path.localeCompare(b.path)).slice(0, 60)) console.error(`  - ${path}  ${f}`);
   if (failures.length > 60) console.error(`  … and ${failures.length - 60} more`);
-  process.exit(1);
-}
+  /* exitCode, not process.exit: on Windows exiting with fetch sockets still closing aborts node (0xC0000409), so the exit code is lost. */
+  process.exitCode = 1;
+} else {
 console.log(`${GREEN}✓ smoke passed${RESET} ${DIM}${paths.length} page(s): 200, title, one H1, JSON-LD parses, no theme leftovers${affiliateTag ? ', tag present' : ''}${RESET}`);
+}
