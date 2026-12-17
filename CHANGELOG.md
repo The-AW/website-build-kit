@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-17 — 0.1.27: wrangler 4.171+ and a lockfile that clears the high advisories
+
+Released as 0.1.27 (`create/package.json`). CI's `npm audit --omit=dev --audit-level=high` began failing on `master`'s
+lockfile when advisories were published against `wrangler` <= 4.170, `miniflare` and `ws` (memory-exhaustion DoS in `ws`
+8.0.0 to 8.22.2; the critical one is in the same chain). No code changed.
+
+* `template/package.json`: `wrangler` `^4.118.0` → `^4.171.0`, the first release outside the advisory range.
+* `template/package-lock.json`: regenerated with `npm audit fix --package-lock-only --omit=dev`, which also moves the nested
+  `wrangler`/`miniflare`/`ws` under `@cloudflare/vite-plugin` (`wrangler` 4.175.0 at the top, `ws` 8.23.1). The audit gate is
+  unchanged and now exits 0; five moderate advisories remain (`@astrojs/cloudflare` / `astro`), below the gate's `high` line.
+* **Existing sites keep their lockfile** until they take it (`package.json` and `package-lock.json`, then `npm ci`).
+
 ## 2026-11-24 — 0.1.26: production deploys only what GitHub's default branch has
 
 Released as 0.1.26 (`create/package.json`). Owner decision E-3 a; from the 2026-11-23 audit (E-1): emprestfin and
