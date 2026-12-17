@@ -796,7 +796,7 @@ if (process.platform === 'win32') {
 
   gate('clean tree, HEAD equals origin/<default> (not main) — deploys, stamped with the commit', {
     script: 'deploy-aw.mjs',
-    args: CONFIRM,
+    args: [...CONFIRM, '--skip-smoke', 'fixture host does not exist'],
     env: releaseEnv,
     files: releaseFiles,
     setup: releaseRepo(),
@@ -805,9 +805,28 @@ if (process.platform === 'win32') {
     then: (dir) => stampedWith(dir, DEFAULT_BRANCH),
   });
 
+  gate('production deploy whose live site fails the smoke check — exits 1 and prints the rollback', {
+    script: 'deploy-aw.mjs',
+    args: CONFIRM,
+    env: releaseEnv,
+    files: releaseFiles,
+    setup: releaseRepo(),
+    expect: 1,
+    contains: 'DEPLOYED, but the live smoke check failed',
+    then: (_dir, out) => (out.includes('wrangler rollback --name client-production') ? null : 'did not print the rollback command'),
+  });
+
+  gate('--skip-smoke without a reason — must refuse before anything runs', {
+    script: 'deploy-aw.mjs',
+    args: [...CONFIRM, '--skip-smoke'],
+    files: {},
+    expect: 1,
+    contains: '--skip-smoke needs a reason',
+  });
+
   gate('--allow-unmerged "<reason>" — deploys, warns, records reason + SHA + date in BUILD-STATE.md', {
     script: 'deploy-aw.mjs',
-    args: [...CONFIRM, '--allow-unmerged', 'hotfix while GitHub is down'],
+    args: [...CONFIRM, '--allow-unmerged', 'hotfix while GitHub is down', '--skip-smoke', 'fixture host does not exist'],
     env: releaseEnv,
     files: releaseFiles,
     setup: releaseRepo((dir) => sh(dir, 'commit', '--quiet', '--allow-empty', '-m', 'local only')),
@@ -2445,6 +2464,12 @@ gate('a non-http argument is a usage error', {
   expect: 1,
   contains: 'usage:',
 });
+
+/* The publish path's own refusals. The page rules and the preview rules are proven in
+   template/scripts/test-ship.mjs (npm run test:ship); these keep the ledger honest about the exit paths. */
+gate('smoke without a URL is a usage error', { script: 'smoke.mjs', files: {}, args: [], expect: 1, contains: 'usage:' });
+gate('smoke against an unreachable host fails', { script: 'smoke.mjs', files: {}, args: ['http://127.0.0.1:9', '--paths', '/'], expect: 1, contains: 'smoke failed' });
+gate('preview:share without a task code is a usage error', { script: 'preview-share.mjs', files: {}, args: [], expect: 1, contains: 'usage: npm run preview:share' });
 
 /* ⚠ A PORT NOTHING IS LISTENING ON. verify must say it cannot reach the origin
    and stop, rather than reporting a page of green checks against nothing. */
@@ -4167,7 +4192,7 @@ gate('a deploy script with no git gate reads as drift', {
 gate('a deploy script carrying the git gate is not reported', {
   script: 'check-drift.mjs',
   files: {
-    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.26' } }),
+    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.27' } }),
     'scripts/optimize-media.mjs': CURRENT_PIPELINE,
     'scripts/check-contrast.mjs': KIT_CONTRAST,
     'scripts/deploy-aw.mjs': "import { releaseGate } from './lib/release-gate.mjs';\n",

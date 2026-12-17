@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-12-17 — 0.1.27: the publish path in four commands (ORG-SHIP-KIT)
+
+Released as 0.1.27 (`create/package.json`). Owner brief 2026-12-06: the flow from change to live must need no one to read
+code; safety comes from the system. The production lock (`deploy:production` refuses anything that is not a clean
+`origin/<default>`) already shipped in 0.1.26; this adds the rest of the path and proves it on one site.
+
+* **`npm run check:all`** runs every gate, as production runs them: `build.mjs production` (tells, astro check, form,
+  CMS, contact, copy and alt strict, env, sitemap, redirects, contrast, drift) and the static-assets file cap;
+  `--deploy-dry-run` adds `deploy:production:dry-run`. `npm run check` stays `astro check`: docs, CI and `build.mjs` call
+  it by that name.
+* **`npm run preview:share -- <CODE>`** builds `staging` and runs `wrangler versions upload --preview-alias <code>`: a
+  Worker version that is **never deployed**, at `https://<alias>-<worker>.<account>.workers.dev`, with `X-Robots-Tag:
+  noindex` (read back from `_headers`, added if the build lost it), then `smoke --expect-noindex` against it. It
+  uploads to the **staging** Worker, with `preview_urls: true` in a config copy only it reads: every deploy still
+  validates `preview_urls: false`, so no production version is ever reachable on workers.dev.
+* **`npm run smoke -- <url>`**: every page of the URL list (`--paths`, `smoke.json`, the live sitemap, else `dist/`):
+  HTTP 200, `<title>`, exactly one `<h1>`, every JSON-LD block parses, no WordPress theme or page-builder leftovers
+  (`/wp-content/themes|plugins/`, `wp-block-*`, `gb-*`, `kb-*`, Elementor, Divi; uploads are fine), and with
+  `affiliateTag` (flag or `smoke.json`) the tag on every Amazon link and on the site at all. A live page that is
+  noindex fails; a preview that is not fails.
+* **`deploy:production` ends with `smoke` on the live host.** A failure exits 1, prints `wrangler rollback`, and does not
+  roll back by itself. `--skip-smoke "<reason>"` is the one exception and is printed as a warning.
+* **`template/.github/pull_request_template.md`**: task code, preview URL, checks, pages by URL path, conversions,
+  shipping and rollback.
+* **`check:drift` D11** reports a site without the three commands or whose deploy does not smoke.
+* Tests: `npm run test:ship` (the lock against real git repositories, alias and noindex rules, smoke on both
+  directions and end to end against a local server); `test:gates` covers the refusals.
+* **Existing sites keep their copy** until they adopt it (`scripts/smoke.mjs`, `preview-share.mjs`, `check-all.mjs`,
+  `lib/ship.mjs`, `deploy-aw.mjs`, the package.json scripts, the PR template).
+
 ## 2026-11-24 — 0.1.26: production deploys only what GitHub's default branch has
 
 Released as 0.1.26 (`create/package.json`). Owner decision E-3 a; from the 2026-11-23 audit (E-1): emprestfin and

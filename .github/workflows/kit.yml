@@ -120,6 +120,12 @@ jobs:
       - name: Gates still refuse
         run: npm run test:gates
 
+      # The publish path: the production lock against real git repositories, the preview alias
+      # and noindex rules, and smoke in both directions. Needs no network and no Worker.
+      - name: Publish path (lock, preview, smoke)
+        working-directory: template
+        run: npm run test:ship
+
       # workerd ships as a per-platform optional dependency. npm reports success
       # when an optional dep fails to install, so a missing binary surfaces much
       # later as a confusing wrangler error.

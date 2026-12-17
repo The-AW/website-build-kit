@@ -345,8 +345,13 @@ npm run deploy:staging:dry-run
 npm run deploy:staging
 npm run build:production
 npm run deploy:production:dry-run
-npm run deploy:production -- --confirm-production   # from a clean checkout equal to origin/<default>
+npm run deploy:production -- --confirm-production   # from a clean checkout equal to origin/<default>; then smokes the live site
 ```
+
+The publish path in four commands: `npm run check:all` (every gate), `npm run preview:share -- <CODE>` (a noindex,
+never-deployed preview of the branch for the PR), `npm run deploy:production` (locked to `origin/<default>`), and
+`npm run smoke -- <url>` (200, title, H1, JSON-LD, theme leftovers, affiliate tag; it also runs after every
+production deploy). The PR template ships in `template/.github/`. `npm run test:ship` proves the lock, the preview alias and noindex rules and `smoke` in both directions.
 
 Node 22.12+. The generated starter deliberately refuses placeholder hosts/Workers and missing
 source/repository details; after the intake is complete, set `template: false`. Fill in

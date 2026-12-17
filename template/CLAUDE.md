@@ -35,6 +35,21 @@ A deploy from a branch is silently undone by the next deploy from the default br
 site's contact form dead for five days. `--allow-unmerged "<reason>"` is the emergency escape and
 writes itself into `BUILD-STATE.md`.
 
+**The publish path is four commands, and it needs no one to read the code.**
+
+```bash
+npm run check:all                         # every gate, as production runs them (production build + file cap); `check` stays astro check
+npm run preview:share -- <CODE>           # this branch as a noindex Worker version, never deployed, alias = the Tarefas code; prints the URL for the PR and smoke-checks it
+npm run deploy:production -- --confirm-production   # only from origin/<default> (the lock above); then smokes the live site
+npm run smoke -- https://<host>           # 200, title, one H1, JSON-LD parses, no theme leftovers, affiliate tag on every Amazon link
+```
+
+`preview:share` uploads to the **staging** Worker (`wrangler versions upload --preview-alias`): the production
+Worker keeps `preview_urls: false`. `smoke` reads `smoke.json` (`{"affiliateTag": "x-20", "paths": [...]}`) when the
+site is Amazon; its URL list is `--paths`, else the live sitemap, else `dist/`. A failed smoke after a production
+deploy exits 1 and prints the rollback; `--skip-smoke "<reason>"` is the written-down exception. PRs use
+`.github/pull_request_template.md`.
+
 Node **22.12+**. `.node-version` pins the version this was built against.
 
 The default is static Astro + Cloudflare Worker assets. Use `wrangler dev --config
