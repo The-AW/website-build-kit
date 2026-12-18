@@ -1,8 +1,8 @@
 # Changelog
 
-## 2026-12-17 — 0.1.27: the publish path in four commands (ORG-SHIP-KIT)
+## 2026-12-18 — 0.1.28: the publish path in four commands (ORG-SHIP-KIT)
 
-Released as 0.1.27 (`create/package.json`). Owner brief 2026-12-06: the flow from change to live must need no one to read
+Released as 0.1.28 (`create/package.json`). Owner brief 2026-12-06: the flow from change to live must need no one to read
 code; safety comes from the system. The production lock (`deploy:production` refuses anything that is not a clean
 `origin/<default>`) already shipped in 0.1.26; this adds the rest of the path and proves it on one site.
 
@@ -31,6 +31,25 @@ code; safety comes from the system. The production lock (`deploy:production` ref
 * **Machine build lock (D141)** is not taken by these commands: wrap them in seo-sops `tools/build_lock/lock.py run ... -- <command>` (documented in the runbook). Nothing here conflicts with it: the lock tool only watches `astro build` and `wrangler deploy` processes, and `preview:share` uploads with `wrangler versions upload`.
 * **Existing sites keep their copy** until they adopt it (`scripts/smoke.mjs`, `preview-share.mjs`, `check-all.mjs`,
   `lib/ship.mjs`, `deploy-aw.mjs`, the package.json scripts, the PR template).
+
+## 2026-12-17 — 0.1.27: wrangler 4.171+ and a lockfile that clears the high advisories; Node 22.19+
+
+Released as 0.1.27 (`create/package.json`). CI's `npm audit --omit=dev --audit-level=high` began failing on `master`'s
+lockfile when advisories were published against `wrangler` <= 4.170, `miniflare`, `ws` (memory-exhaustion DoS in 8.0.0 to
+8.22.2) and `vite` 8.3.0 to 8.3.6 (the critical one). The gate is unchanged and now exits 0.
+
+* `template/package.json`: `wrangler` `^4.118.0` → `^4.171.0`, the first release outside the advisory range.
+* `template/package-lock.json`: regenerated with `npm update ws vite miniflare wrangler @cloudflare/vite-plugin
+  --package-lock-only`, nothing else. **`astro` stays at 7.3.3**: an earlier attempt with `npm audit fix` also moved astro to
+  7.5.2 and its helpers, and was dropped as the larger change for the same result. Net: wrangler 4.175.0 (and a nested
+  copy under `@cloudflare/vite-plugin`), miniflare 5.20261210.1, `ws` 8.23.1, `vite` patched, plus the packages
+  these pull in (`@cloudflare/workers-utils`, `cloudflare`, `undici` 8, `dotenv`, `@types/ws`, and their small
+  dependencies). Six moderate advisories remain (`astro`, `css-what`, `fast-xml-parser`, `semver`), below the gate's line.
+* **Node floor is now 22.19** (was 22.12): `wrangler` 4.171+, `miniflare` and `@cloudflare/workers-utils` declare
+  `engines.node >=22.19.0`. Updated in `template/package.json`, `create/package.json`, the scaffolders' version checks
+  (`create/index.mjs`, `scripts/scaffold-aw.mjs`) and the docs that name it. `.node-version` (24.19.0) already satisfies it.
+* **Existing sites keep their lockfile and their Node floor** until they take this (`package.json` and `package-lock.json`,
+  then `npm ci` on Node 22.19+).
 
 ## 2026-11-24 — 0.1.26: production deploys only what GitHub's default branch has
 

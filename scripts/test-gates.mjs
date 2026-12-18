@@ -4196,7 +4196,7 @@ gate('a deploy script with no git gate reads as drift', {
 gate('a deploy script carrying the git gate is not reported', {
   script: 'check-drift.mjs',
   files: {
-    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.27' }, scripts: { 'check:all': 'x', 'preview:share': 'x', smoke: 'x' } }),
+    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.28' }, scripts: { 'check:all': 'x', 'preview:share': 'x', smoke: 'x' } }),
     'scripts/optimize-media.mjs': CURRENT_PIPELINE,
     'scripts/check-contrast.mjs': KIT_CONTRAST,
     'scripts/smoke.mjs': '// smoke\n',
@@ -4212,7 +4212,7 @@ gate('a deploy script carrying the git gate is not reported', {
 gate('a deploy with the git gate but no smoke step reads as D11 drift', {
   script: 'check-drift.mjs',
   files: {
-    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.27' } }),
+    'package.json': JSON.stringify({ name: 'x', websiteBuildKit: { version: '0.1.28' } }),
     'scripts/optimize-media.mjs': CURRENT_PIPELINE,
     'scripts/check-contrast.mjs': KIT_CONTRAST,
     'scripts/deploy-aw.mjs': "import { releaseGate } from './lib/release-gate.mjs';\n",

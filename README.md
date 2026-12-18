@@ -353,7 +353,7 @@ never-deployed preview of the branch for the PR), `npm run deploy:production` (l
 `npm run smoke -- <url>` (200, title, H1, JSON-LD, theme leftovers, affiliate tag; it also runs after every
 production deploy). The PR template ships in `template/.github/`. `npm run test:ship` proves the lock, the preview alias and noindex rules and `smoke` in both directions.
 
-Node 22.12+. The generated starter deliberately refuses placeholder hosts/Workers and missing
+Node 22.19+. The generated starter deliberately refuses placeholder hosts/Workers and missing
 source/repository details; after the intake is complete, set `template: false`. Fill in
 `src/data/business.ts` first — everything else reads from it. Then `npm run tells` reports what
 design details remain undecided.

@@ -50,7 +50,7 @@ site is Amazon; its URL list is `--paths`, else the live sitemap, else `dist/`. 
 deploy exits 1 and prints the rollback; `--skip-smoke "<reason>"` is the written-down exception. PRs use
 `.github/pull_request_template.md`.
 
-Node **22.12+**. `.node-version` pins the version this was built against.
+Node **22.19+**. `.node-version` pins the version this was built against.
 
 The default is static Astro + Cloudflare Worker assets. Use `wrangler dev --config
 .aw/wrangler-staging.jsonc` only after a site explicitly enables a server module; static deploys

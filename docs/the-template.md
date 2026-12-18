@@ -5,7 +5,7 @@ the default; there is no Astro adapter, contact endpoint, KV binding or Turnstil
 Hosts and distinct staging/production Worker targets come from `aw-migration.json`. A site may
 enable a Worker runtime only when it selects and implements the optional contact module.
 
-Node **22.12+** (Astro's floor). `.node-version` pins **24.19.0** — the active LTS, the version it is tested on
+Node **22.19+** (Wrangler 4.171+'s floor; Astro's own is lower). `.node-version` pins **24.19.0** — the active LTS, the version it is tested on
 and the one CI reads.
 
 ## The command arc
