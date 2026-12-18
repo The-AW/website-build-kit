@@ -434,6 +434,22 @@ add(
       : '⚠ deploy-aw.mjs uploads whatever is checked out — an unpushed commit or an unmerged branch goes live, and the next deploy from the default branch silently undoes it. Copy scripts/deploy-aw.mjs and scripts/lib/release-gate.mjs from the current kit',
 );
 
+/* ── D11 · the publish path: preview, smoke, check:all ────────────────────── */
+
+let shipScripts = {};
+try { shipScripts = JSON.parse(read('package.json') ?? '{}').scripts ?? {}; } catch { /* a broken package.json is reported elsewhere */ }
+const hasShip = ['check:all', 'preview:share', 'smoke'].every((name) => shipScripts[name]) && existsSync(join('scripts', 'smoke.mjs'));
+add(
+  'D11',
+  'Publish path: check:all, preview:share and smoke exist, and a production deploy smokes the live site',
+  !deployScript ? 'n/a' : hasShip && deployScript.includes('smoke.mjs') ? 'ok' : 'drift',
+  !deployScript
+    ? 'no scripts/deploy-aw.mjs — this site does not deploy through the kit'
+    : hasShip && deployScript.includes('smoke.mjs')
+      ? 'a deploy ends with the live smoke check; a branch can be shared as a noindex preview'
+      : '⚠ a production deploy is not checked on the live site, and a branch cannot be previewed without a laptop. Copy scripts/smoke.mjs, preview-share.mjs, check-all.mjs, scripts/lib/ship.mjs, scripts/deploy-aw.mjs and the three package.json scripts from the current kit',
+);
+
 /* ── report ───────────────────────────────────────────────────────────────── */
 
 if (json) {

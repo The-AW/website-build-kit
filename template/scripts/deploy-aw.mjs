@@ -8,17 +8,22 @@ import {
   validateMigrationManifest,
   validateWranglerDeployConfig,
 } from './lib/aw-migration.mjs';
-import { describeGate, readCommit, recordUnmerged, releaseGate, stampArgs } from './lib/release-gate.mjs';
+import { describeGate, readCommit, recordSmokeSkipped, recordUnmerged, releaseGate, stampArgs } from './lib/release-gate.mjs';
 
 const env = process.argv[2];
 const flags = new Set();
 /* `--allow-unmerged "<reason>"` (or `--allow-unmerged=<reason>`) carries a value, so it
    is taken out of argv before the plain flags. `null` means it was not given. */
 let allowUnmerged = null;
+/* `--skip-smoke "<reason>"`: the live smoke check after a production deploy is not optional unless a reason is given. */
+let skipSmoke = null;
 for (let i = 3; i < process.argv.length; i++) {
   const arg = process.argv[i];
   if (arg === '--allow-unmerged') {
     allowUnmerged = process.argv[i + 1] ?? '';
+    i++;
+  } else if (arg === '--skip-smoke') {
+    skipSmoke = process.argv[i + 1] ?? '';
     i++;
   } else if (arg.startsWith('--allow-unmerged=')) {
     allowUnmerged = arg.slice('--allow-unmerged='.length);
@@ -42,10 +47,13 @@ function refuse(message, errors = []) {
 }
 
 if (!['staging', 'production'].includes(env)) {
-  refuse('usage: node scripts/deploy-aw.mjs <staging|production> [--dry-run] [--confirm-production] [--allow-unmerged "<reason>"]');
+  refuse('usage: node scripts/deploy-aw.mjs <staging|production> [--dry-run] [--confirm-production] [--allow-unmerged "<reason>"] [--skip-smoke "<reason>"]');
 }
 if (env === 'production' && !dryRun && !confirmProduction) {
   refuse('production writes require the explicit --confirm-production command flag. Use --dry-run first.');
+}
+if (skipSmoke !== null && (!skipSmoke.trim() || skipSmoke.startsWith('--'))) {
+  refuse('--skip-smoke needs a reason: --skip-smoke "<why the live site cannot be smoke-tested now>".');
 }
 if (allowUnmerged !== null && (!allowUnmerged.trim() || allowUnmerged.startsWith('--'))) {
   refuse('--allow-unmerged needs a reason: --allow-unmerged "<why production may differ from the default branch>".');
@@ -169,6 +177,26 @@ if (unmergedDeploy) {
   console.error(`\n${red}${bold}⚠ unmerged production deploy recorded in ${file}. Commit and push that record, then merge and deploy again from the default branch to close it.${reset}`);
 }
 
+/* A production deploy is not finished until the live site answers. The smoke check reads the real pages
+   (200, title, H1, JSON-LD, theme leftovers, affiliate tag); if it fails the deploy is NOT rolled back
+   here (that is a decision), but the exit is 1 and the rollback command is printed. */
+if (env === 'production' && !dryRun && skipSmoke !== null) {
+  console.error(`${yellow}! smoke check SKIPPED (--skip-smoke): ${skipSmoke}. Run \`npm run smoke -- ${target.siteUrl}\` yourself.${reset}`);
+  recordSmokeSkipped({ reason: skipSmoke, worker: target.worker, siteUrl: target.siteUrl, commit });
+} else if (env === 'production' && !dryRun) {
+  console.log(`${dim}smoke ${target.siteUrl} ...${reset}`);
+  const smoke = spawnSync(process.execPath, [fileURLToPath(new URL('./smoke.mjs', import.meta.url)), target.siteUrl], { stdio: 'inherit' });
+  if (smoke.status !== 0) {
+    refuse(`DEPLOYED, but the live smoke check failed on ${target.siteUrl}.`, [
+      `roll back: npx wrangler rollback --name ${target.worker} (previous version), then fix and deploy again from the default branch.`,
+      'run `npm run smoke -- ' + target.siteUrl + '` to see every failing page again.',
+    ]);
+  }
+}
+
+const closing = env !== 'production'
+  ? `; run \`npm run verify -- ${target.siteUrl}\` for the deployed host`
+  : skipSmoke === null ? '; the live smoke check passed' : '; the live smoke check was SKIPPED and recorded in BUILD-STATE.md';
 console.log(dryRun
   ? `${dim}✓ no live Worker was changed; production requires --confirm-production for a real deploy${reset}`
-  : `${dim}✓ deploy command completed for ${target.worker}${commit.sha ? ` at ${commit.short}${commit.branch ? ` (${commit.branch})` : ''}` : ''}; run the site-specific live smoke checks${reset}`);
+  : `${dim}✓ deploy command completed for ${target.worker}${commit.sha ? ` at ${commit.short}${commit.branch ? ` (${commit.branch})` : ''}` : ''}${closing}${reset}`);
