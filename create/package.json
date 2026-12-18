@@ -1,6 +1,6 @@
 {
   "name": "create-website-build-kit",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "description": "Scaffold a production marketing site \u2014 Astro on Cloudflare Workers, with the gates, the migration playbook and the accessibility work already wired.",
   "keywords": [
     "astro",
@@ -33,7 +33,7 @@
     "template"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "prepack": "node prepack.mjs",

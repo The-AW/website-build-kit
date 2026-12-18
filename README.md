@@ -348,7 +348,7 @@ npm run deploy:production:dry-run
 npm run deploy:production -- --confirm-production   # from a clean checkout equal to origin/<default>
 ```
 
-Node 22.12+. The generated starter deliberately refuses placeholder hosts/Workers and missing
+Node 22.19+. The generated starter deliberately refuses placeholder hosts/Workers and missing
 source/repository details; after the intake is complete, set `template: false`. Fill in
 `src/data/business.ts` first — everything else reads from it. Then `npm run tells` reports what
 design details remain undecided.

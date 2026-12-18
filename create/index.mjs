@@ -47,11 +47,11 @@ ${BOLD}create-website-build-kit${RESET}
 }
 
 /*
- * Astro's floor is 22.12. On anything older the build dies with a version
+ * The floor is 22.19 (wrangler 4.171+; Astro's own is lower). On anything older the build dies with a version
  * notice inside a wall of build output, which is a confusing way to learn it —
  * so it is checked before a single file is written.
  */
-const MIN = [22, 12];
+const MIN = [22, 19];
 const current = process.versions.node.split('.').map(Number);
 if (current[0] < MIN[0] || (current[0] === MIN[0] && current[1] < MIN[1])) {
   console.error(

@@ -19,8 +19,8 @@ if (!targetArg) {
 }
 
 const node = process.versions.node.split('.').map(Number);
-if (node[0] < 22 || (node[0] === 22 && node[1] < 12)) {
-  console.error(`Node ${process.versions.node} is too old; use Node 22.12 or later.`);
+if (node[0] < 22 || (node[0] === 22 && node[1] < 19)) {
+  console.error(`Node ${process.versions.node} is too old; use Node 22.19 or later.`);
   process.exit(1);
 }
 
